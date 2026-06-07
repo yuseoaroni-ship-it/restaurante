@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FOOD CHICKEN</title>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{font-family:Arial,sans-serif;margin:20px;background:#fff8e1}
+h1{text-align:center;background:#ff9800;color:white;padding:15px;border-radius:10px}
+.card{background:#fff;padding:15px;border-radius:10px;margin-bottom:15px}
+button{padding:10px 15px;margin:5px;cursor:pointer;background:#f44336;color:white;border:none;border-radius:6px}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{border:1px solid #ccc;padding:8px;text-align:center}
+th{background:#ff9800;color:white}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:white;padding:10px;border-radius:8px;flex:1}
+</style>
+</head>
+<body>
+<h1>🍗 FOOD CHICKEN</h1>
+
+<div class="card">
+<button onclick="nuevoPlato()">Agregar Plato</button>
+<button onclick="exportarJS()">Exportar Backup JS</button>
+<input type="file" id="importFile">
+<button onclick="importarJS()">Importar Backup</button>
+</div>
+
+<div class="card">
+<h3>Calendario de Ventas</h3>
+<input type="date" id="fechaVenta">
+<input type="number" id="montoVenta" placeholder="Monto">
+<button onclick="registrarVenta()">Registrar</button>
+<ul id="listaVentas"></ul>
+</div>
+
+<div class="stats">
+<div class="stat">Platos vendidos: <span id="tvendidos">0</span></div>
+<div class="stat">Pedidos delivery: <span id="tdelivery">0</span></div>
+<div class="stat">Ingresos: S/ <span id="tingresos">0</span></div>
+</div>
+
+<table>
+<thead>
+<tr>
+<th>Plato</th>
+<th>Precio</th>
+<th>Vendidos</th>
+<th>Total</th>
+<th>Delivery</th>
+<th>Precio+5</th>
+<th>Total Delivery</th>
+<th>Total General</th>
+<th>Acciones</th>
+</tr>
+</thead>
+<tbody id="tabla"></tbody>
+</table>
+
+<div class="card">
+<h3>Gráfico de Ventas - FOOD CHICKEN</h3>
+<canvas id="graficoVentas"></canvas>
+</div>
+
+
+<script>
+let platos=[
+{nombre:"Pollo a la Brasa",precio:25,vendidos:40,delivery:15},
+{nombre:"Lomo Saltado",precio:22,vendidos:35,delivery:12},
+{nombre:"Arroz Chaufa",precio:18,vendidos:50,delivery:20},
+{nombre:"Tallarines Verdes",precio:20,vendidos:30,delivery:10},
+{nombre:"Ceviche",precio:28,vendidos:25,delivery:8}
+];
+let ventas=[];
+
+
+function actualizarGrafico(){
+const ctx=document.getElementById('graficoVentas');
+if(!ctx)return;
+if(window.grafico){window.grafico.destroy();}
+window.grafico=new Chart(ctx,{
+type:'bar',
+data:{
+labels:platos.map(p=>p.nombre),
+datasets:[{
+label:'Platos Vendidos',
+data:platos.map(p=>p.vendidos),
+backgroundColor:['#FFC107','#FF9800','#F44336','#4CAF50','#2196F3']
+}]
+},
+options:{
+responsive:true,
+plugins:{title:{display:true,text:'FOOD CHICKEN - Ventas por Plato'}}
+}
+});
+}
+
+function render(){
+const tb=document.getElementById("tabla");
+tb.innerHTML="";
+let vendidos=0,delivery=0,ingresos=0;
+
+platos.forEach((p,i)=>{
+let total=p.precio*p.vendidos;
+let precioD=p.precio+5;
+let totalD=precioD*p.delivery;
+let general=total+totalD;
+
+vendidos+=p.vendidos;
+delivery+=p.delivery;
+ingresos+=general;
+
+tb.innerHTML+=`
+<tr>
+<td>${p.nombre}</td>
+<td>${p.precio}</td>
+<td>${p.vendidos}</td>
+<td>${total}</td>
+<td>${p.delivery}</td>
+<td>${precioD}</td>
+<td>${totalD}</td>
+<td>${general}</td>
+<td>
+<button onclick="editar(${i})">Editar</button>
+<button onclick="eliminar(${i})">Eliminar</button>
+</td>
+</tr>`;
+});
+
+document.getElementById("tvendidos").textContent=vendidos;
+document.getElementById("tdelivery").textContent=delivery;
+document.getElementById("tingresos").textContent=ingresos;
+actualizarGrafico();
+}
+
+async function nuevoPlato(){
+const r=await Swal.fire({
+title:"Nuevo Plato",
+html:`<input id='n' class='swal2-input' placeholder='Nombre'>
+<input id='p' class='swal2-input' type='number' placeholder='Precio'>
+<input id='v' class='swal2-input' type='number' placeholder='Vendidos'>
+<input id='d' class='swal2-input' type='number' placeholder='Delivery'>`,
+preConfirm:()=>({nombre:n.value,precio:+p.value,vendidos:+v.value,delivery:+d.value})
+});
+if(r.value){platos.push(r.value);render();}
+}
+
+async function editar(i){
+let x=platos[i];
+const r=await Swal.fire({
+title:"Editar",
+html:`<input id='n' class='swal2-input' value='${x.nombre}'>
+<input id='p' class='swal2-input' type='number' value='${x.precio}'>
+<input id='v' class='swal2-input' type='number' value='${x.vendidos}'>
+<input id='d' class='swal2-input' type='number' value='${x.delivery}'>`,
+preConfirm:()=>({nombre:n.value,precio:+p.value,vendidos:+v.value,delivery:+d.value})
+});
+if(r.value){platos[i]=r.value;render();}
+}
+
+function eliminar(i){
+Swal.fire({title:"¿Eliminar?",showCancelButton:true})
+.then(r=>{
+if(r.isConfirmed){platos.splice(i,1);render();}
+});
+}
+
+function registrarVenta(){
+let f=document.getElementById("fechaVenta").value;
+let m=document.getElementById("montoVenta").value;
+if(!f||!m)return;
+ventas.push({fecha:f,monto:m});
+mostrarVentas();
+}
+
+function mostrarVentas(){
+let ul=document.getElementById("listaVentas");
+ul.innerHTML="";
+ventas.forEach(v=>{
+ul.innerHTML+=`<li>${v.fecha} - S/ ${v.monto}</li>`;
+});
+}
+
+function exportarJS(){
+let contenido="const backup="+JSON.stringify({platos,ventas},null,2)+";";
+let blob=new Blob([contenido],{type:"text/javascript"});
+let a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="backup.js";
+a.click();
+}
+
+function importarJS(){
+const file=document.getElementById("importFile").files[0];
+if(!file)return;
+const reader=new FileReader();
+reader.onload=e=>{
+let txt=e.target.result;
+let json=txt.substring(txt.indexOf("=")+1).trim();
+if(json.endsWith(";")) json=json.slice(0,-1);
+let data=JSON.parse(json);
+platos=data.platos||[];
+ventas=data.ventas||[];
+render();
+mostrarVentas();
+};
+reader.readAsText(file);
+}
+
+render();
+</script>
+</body>
+</html>
